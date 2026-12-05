@@ -131,7 +131,7 @@
      <div class="section-inner">
       <div class="quote-panel">
        <div class="quote-inner">
-        <form action="https://wa.me/56964904389" class="quote-form" data-quote-form="" method="get">
+        <form class="quote-form" data-quote-form="" hidden method="post">
          <h2>
           Contáctenos para cotizar su proyecto
          </h2>
@@ -158,11 +158,9 @@
          </span>
          <input name="Contact Us" type="submit" value="Enviar por WhatsApp"/>
         </form>
-        <noscript>
-         <a href="https://wa.me/56964904389">
-          Contactar a Clarosur por WhatsApp
-         </a>
-        </noscript>
+        <a class="quote-fallback" data-quote-fallback href="https://wa.me/56964904389">
+         Contactar a Clarosur por WhatsApp
+        </a>
        </div>
       </div>
      </div>

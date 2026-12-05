@@ -6,6 +6,8 @@ Réplica estática de las diez páginas públicas de Clarosur. El sitio usa HTML
 
 Ejecuta `python -m http.server 8080 --bind 127.0.0.1` desde la raíz y abre [localhost:8080](http://localhost:8080/). No se requiere instalar paquetes ni compilar.
 
+Para ejecutar las pruebas de navegador, instala Playwright para Python en tu entorno de pruebas y ejecuta `python tests/browser_smoke.py`. Las pruebas usan Chrome instalado y simulan WhatsApp localmente.
+
 ## Publicación
 
 Publica `index.html`, `assets/`, las carpetas de las páginas, `robots.txt` y `sitemap.xml` en un alojamiento estático con soporte para `index.html` en directorios. Mantén la estructura de carpetas y configura la redirección de `/nosotros` a `/nosotros/` y el equivalente para las demás rutas si el alojamiento no la hace por defecto. Las URLs canónicas, el sitemap y `robots.txt` usan como dominio final `https://www.clarosur.cl`.
@@ -23,4 +25,4 @@ Publica `index.html`, `assets/`, las carpetas de las páginas, `robots.txt` y `s
 | Construcciones | `/landing/construcciones/` |
 | Terrazas | `/landing/terrazas/` |
 
-Los formularios abren WhatsApp de Clarosur con los datos ingresados. El visitante revisa y envía el mensaje en WhatsApp. El envío directo por correo del sitio de referencia requeriría un servicio de recepción.
+Los formularios abren WhatsApp de Clarosur con los datos ingresados. El visitante revisa y envía el mensaje en WhatsApp. Si el formulario no está disponible, un enlace abre el chat directo. El envío por correo del sitio de referencia requeriría un servicio de recepción.

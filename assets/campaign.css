@@ -44,9 +44,6 @@
 .slick-track:after {
   clear: both;
 }
-.slick-loading .slick-track {
-  visibility: hidden;
-}
 .slick-slide {
   display: none;
   float: left;
@@ -59,17 +56,8 @@
 .slick-slide img {
   display: block;
 }
-.slick-slide.slick-loading img {
-  display: none;
-}
 .slick-initialized .slick-slide {
   display: block;
-}
-.slick-loading .slick-slide {
-  visibility: hidden;
-}
-.slick-loading .slick-list {
-  background: #fff url(/_next/static/media/ajax-loader.0b80f665.gif) 50% no-repeat;
 }
 .slick-dots {
   position: absolute;

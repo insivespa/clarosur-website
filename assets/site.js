@@ -46,8 +46,22 @@ if (menuToggle) {
 }
 
 document.querySelectorAll('[data-quote-form]').forEach((form) => {
+  const fallback = form.nextElementSibling;
+  if (!fallback?.matches('a[data-quote-fallback]')) return;
+
+  form.addEventListener('input', (event) => {
+    if (event.target.validity?.customError) event.target.setCustomValidity('');
+  });
+
   form.addEventListener('submit', (event) => {
     event.preventDefault();
+    const blankField = [...form.querySelectorAll('[required]')].find((field) => !field.value.trim());
+    if (blankField) {
+      blankField.setCustomValidity('Completa este campo.');
+      blankField.reportValidity();
+      return;
+    }
+
     const values = new FormData(form);
     const name = String(values.get('name') ?? values.get('firstname') ?? '').trim();
     const email = String(values.get('email') ?? '').trim();
@@ -57,8 +71,11 @@ document.querySelectorAll('[data-quote-form]').forEach((form) => {
     if (phone) fields.push(`Teléfono: ${phone}`);
     if (message) fields.push('', message);
 
-    const destination = new URL(form.action);
+    const destination = new URL(fallback.href);
     destination.searchParams.set('text', fields.join('\n'));
     window.location.assign(destination);
   });
+
+  form.hidden = false;
+  fallback.hidden = true;
 });

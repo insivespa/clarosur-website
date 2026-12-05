@@ -37,6 +37,7 @@ document.querySelectorAll('[data-gallery-image]').forEach((image) => {
       image.src = photos[shown];
       image.setAttribute('aria-label', `${image.alt}, foto ${shown + 1} de ${photos.length}`);
     });
+    button.hidden = false;
   });
 });
 
