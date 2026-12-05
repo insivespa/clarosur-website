@@ -2,40 +2,184 @@
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
+const campaignNav = document.querySelector('.campaign-nav');
+
+if (campaignNav) {
+  new ResizeObserver(() => {
+    document.body.style.setProperty('--campaign-nav-height', `${campaignNav.offsetHeight}px`);
+  }).observe(campaignNav);
+}
+
+document.querySelectorAll('[data-hero-quote]').forEach((link) => {
+  link.addEventListener('click', (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const closing = document.getElementById('closing');
+    if (!closing) return;
+    event.preventDefault();
+    closing.tabIndex = -1;
+    closing.focus({ preventScroll: true });
+    closing.scrollIntoView({ behavior: reduceMotion.matches ? 'instant' : 'smooth' });
+  });
+});
+
+const steps = document.querySelector('.step-wrapper');
+
+if (steps?.firstElementChild) {
+  const line = new ResizeObserver(() => {
+    const bounds = steps.getBoundingClientRect();
+    const first = steps.firstElementChild.getBoundingClientRect();
+    const last = steps.lastElementChild.getBoundingClientRect();
+    steps.style.setProperty('--line-left', `${first.left + first.width / 2 - bounds.left}px`);
+    steps.style.setProperty('--line-right', `${bounds.right - last.left - last.width / 2}px`);
+  });
+  [steps, steps.firstElementChild, steps.lastElementChild].forEach((element) => line.observe(element));
+}
+
 document.querySelectorAll('.reviews-group-2').forEach((carousel) => {
   const list = carousel.querySelector('.slick-list');
+  const track = list.querySelector('.slick-track');
   const slides = [...carousel.querySelectorAll('.slick-slide')];
   const dots = [...carousel.querySelectorAll('.slick-dots button')];
+  const edgeCount = 2;
+  let shown = 0;
+  let settleTimer;
+  let drag;
+  let blockClick = false;
 
-  function leftInCarousel(slide) {
-    return slide.getBoundingClientRect().left - list.getBoundingClientRect().left;
+  function cloneSlide(slide) {
+    const clone = slide.cloneNode(true);
+    clone.setAttribute('aria-hidden', 'true');
+    clone.querySelectorAll('a[href]').forEach((link) => {
+      link.tabIndex = -1;
+      link.addEventListener('mousedown', (event) => event.preventDefault());
+    });
+    return clone;
   }
 
-  function updateDots() {
-    const firstVisible = slides.findIndex((slide) => leftInCarousel(slide) >= -2);
+  const before = slides.slice(-edgeCount).map(cloneSlide);
+  const after = slides.slice(0, edgeCount).map(cloneSlide);
+  const sequence = [...before, ...slides, ...after];
+  track.prepend(...before);
+  track.append(...after);
+  carousel.classList.add('is-looping');
+
+  function offset(slide) {
+    const image = slide.getBoundingClientRect();
+    const window = list.getBoundingClientRect();
+    return image.left + image.width / 2 - (window.left + window.width / 2);
+  }
+
+  function scrollToSlide(index, instant = false) {
+    list.scrollTo({
+      left: list.scrollLeft + offset(sequence[index + edgeCount]),
+      behavior: instant || reduceMotion.matches ? 'instant' : 'smooth',
+    });
+  }
+
+  function select(index) {
+    shown = (index + slides.length) % slides.length;
     dots.forEach((dot, index) => {
-      const active = index === firstVisible;
+      const active = index === shown;
       dot.parentElement.classList.toggle('slick-active', active);
       dot.setAttribute('aria-current', String(active));
     });
   }
 
-  dots.forEach((dot, index) => {
-    dot.addEventListener('click', () => {
-      list.scrollTo({ left: list.scrollLeft + leftInCarousel(slides[index]), behavior: reduceMotion.matches ? 'instant' : 'smooth' });
-    });
+  function syncPosition() {
+    if (drag?.moved) return;
+    const closest = sequence.reduce((best, slide, index) =>
+      Math.abs(offset(slide)) < Math.abs(offset(sequence[best])) ? index : best, 0) - edgeCount;
+    select(closest);
+    if (closest < 0 || closest >= slides.length) scrollToSlide(shown, true);
+  }
+
+  scrollToSlide(0, true);
+  list.addEventListener('scroll', () => {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(syncPosition, 100);
+  }, { passive: true });
+  dots.forEach((dot, index) => dot.addEventListener('click', () => scrollToSlide(index)));
+  new ResizeObserver(() => scrollToSlide(shown, true)).observe(list);
+
+  list.addEventListener('dragstart', (event) => event.preventDefault());
+  list.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button === 0) {
+      drag = { x: event.clientX, scroll: list.scrollLeft, moved: false };
+    }
   });
-  list.addEventListener('scroll', updateDots, { passive: true });
+  list.addEventListener('pointermove', (event) => {
+    if (!drag || event.buttons !== 1) return;
+    const distance = event.clientX - drag.x;
+    if (!drag.moved && Math.abs(distance) < 8) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      list.setPointerCapture(event.pointerId);
+      list.classList.add('is-dragging');
+    }
+    list.scrollLeft = drag.scroll - distance;
+  });
+  function endDrag() {
+    if (drag?.moved) {
+      blockClick = true;
+      list.classList.remove('is-dragging');
+      drag = undefined;
+      syncPosition();
+      scrollToSlide(shown);
+      setTimeout(() => { blockClick = false; }, 0);
+    }
+    drag = undefined;
+  }
+  list.addEventListener('pointerup', endDrag);
+  list.addEventListener('pointercancel', endDrag);
+  list.addEventListener('click', (event) => {
+    if (blockClick) event.preventDefault();
+  }, true);
+
+  setInterval(() => {
+    if (!reduceMotion.matches && !document.hidden && !carousel.matches(':hover, :focus-within')) {
+      scrollToSlide(shown + 1);
+    }
+  }, 4000);
 });
 
 document.querySelectorAll('[data-gallery-image]').forEach((image) => {
   const photos = image.dataset.photos.split(' ');
   let shown = 0;
+  let timer;
+  let animation;
+  let inView = false;
+
+  function show(direction) {
+    shown = (shown + direction + photos.length) % photos.length;
+    image.src = photos[shown];
+    image.setAttribute('aria-label', `${image.alt}, foto ${shown + 1} de ${photos.length}`);
+    animation?.cancel();
+    if (!reduceMotion.matches) {
+      animation = image.animate([
+        { opacity: 0, transform: `translateX(${110 * direction}%)` },
+        { opacity: 1, transform: 'translateX(0)' },
+      ], { duration: 300, easing: 'ease-out' });
+    }
+  }
+
+  function restart() {
+    clearInterval(timer);
+    if (inView && image.hasAttribute('data-autoplay')) {
+      timer = setInterval(() => {
+        if (!document.hidden && !reduceMotion.matches) show(1);
+      }, 3000);
+    }
+  }
+
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    restart();
+  }).observe(image.parentElement);
+
   image.parentElement.querySelectorAll('[data-gallery-direction]').forEach((button) => {
     button.addEventListener('click', () => {
-      shown = (shown + Number(button.dataset.galleryDirection) + photos.length) % photos.length;
-      image.src = photos[shown];
-      image.setAttribute('aria-label', `${image.alt}, foto ${shown + 1} de ${photos.length}`);
+      show(Number(button.dataset.galleryDirection));
+      restart();
     });
     button.hidden = false;
   });
@@ -85,6 +229,9 @@ document.querySelectorAll('.benefits-article').forEach((benefit) => {
   function toggle() {
     panel.hidden = !panel.hidden;
     toggles.forEach((button) => button.setAttribute('aria-expanded', String(!panel.hidden)));
+    if (!panel.hidden && !reduceMotion.matches) {
+      panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: 'ease-in-out' });
+    }
   }
 
   toggles.forEach((button) => {

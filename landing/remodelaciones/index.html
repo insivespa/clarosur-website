@@ -16,6 +16,7 @@
   </script>
   <script defer="" src="../../assets/campaign.js">
   </script>
+  <script defer="" src="../../assets/campaign-contact.js"></script>
  </head>
  <body class="campaign">
   <a class="skip-link" href="#contenido">
@@ -167,7 +168,7 @@
       </a>
      </div>
      <div class="campaign-hero-group-5">
-      <form class="campaign-hero-form" data-quote-form="" hidden method="post">
+      <form class="campaign-hero-form" data-campaign-form hidden method="post" novalidate>
        <div class="campaign-hero-group-3">
         <div class="label-row">
          <label for="name-1">
@@ -177,7 +178,7 @@
           Por favor ingresa tu nombre
          </span>
         </div>
-        <input autocomplete="name" id="name-1" name="name" placeholder="Ej. Juan Pérez" required="" type="text"/>
+        <input data-error="name-error-1" autocomplete="name" id="name-1" name="name" placeholder="Ej. Juan Pérez" required="" type="text"/>
        </div>
        <div class="campaign-hero-group-3">
         <div class="label-row">
@@ -187,7 +188,7 @@
          <span class="error-message" hidden="" id="email-error-1">
          </span>
         </div>
-        <input autocomplete="email" id="email-1" name="email" placeholder="Ej. juan@email.com" required="" type="email"/>
+        <input data-error="email-error-1" autocomplete="email" id="email-1" name="email" placeholder="Ej. juan@email.com" required="" type="email"/>
        </div>
        <div class="campaign-hero-group-3">
         <div class="label-row">
@@ -197,7 +198,7 @@
          <span class="error-message" hidden="" id="phone-error-1">
          </span>
         </div>
-        <input autocomplete="tel" id="phone-1" name="phone" placeholder="Ej. +56 9 1234 5678" required="" type="tel"/>
+        <input data-error="phone-error-1" autocomplete="tel" id="phone-1" name="phone" placeholder="Ej. +521234567890" required="" type="tel"/>
        </div>
        <div class="campaign-hero-group-3">
         <div class="label-row">
@@ -211,14 +212,14 @@
        </div>
        <div class="campaign-hero-group-4">
         <button type="submit">
-         Continuar por WhatsApp
+         Quiero mi cotización gratis
         </button>
        </div>
       </form>
       <a class="quote-fallback" data-quote-fallback href="https://wa.me/56964904389">
        Contactar a Clarosur por WhatsApp
       </a>
-      <p aria-live="polite" class="hidden" role="status" style="color:white;min-height:1.25rem;margin-top:0.5rem">
+      <p aria-live="polite" data-campaign-status role="status" style="color:white;min-height:1.25rem;margin-top:0.5rem">
       </p>
      </div>
     </section>
@@ -334,6 +335,7 @@
      </a>
     </div>
     <section class="reviews" id="reviews">
+     <svg aria-hidden="true" height="0" width="0" class="review-icon-library" xmlns="http://www.w3.org/2000/svg"><symbol id="review-star" viewBox="0 0 24 24"><path d="M3.1 11.3l3.6 3.3-1 4.6c-.1.6.1 1.2.6 1.5.2.2.5.3.8.3.2 0 .4 0 .6-.1 0 0 .1 0 .1-.1l4.1-2.3 4.1 2.3s.1 0 .1.1c.5.2 1.1.2 1.5-.1.5-.3.7-.9.6-1.5l-1-4.6c.4-.3 1-.9 1.6-1.5l1.9-1.7.1-.1c.4-.4.5-1 .3-1.5s-.6-.9-1.2-1h-.1l-4.7-.5-1.9-4.3s0-.1-.1-.1c-.1-.7-.6-1-1.1-1-.5 0-1 .3-1.3.8 0 0 0 .1-.1.1l-1.9 4.3-4.7.5h-.1c-.5.1-1 .5-1.2 1-.1.6 0 1.2.4 1.6z"/></symbol></svg>
      <div class="reviews-group">
       <h1>
        Nuestros Clientes
@@ -354,9 +356,7 @@
                 Romy Polanco
                </p>
               </div>
-              <div aria-label="5 de 5 estrellas" class="reviews-group-7" role="img">
-               ★★★★★
-              </div>
+              <div aria-label="5 de 5 estrellas" class="reviews-group-7" role="img"><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg></div>
              </div>
             </div>
             <a class="reviews-link" href="https://share.google/FN3mC8TwP3iygtZGF" rel="noopener noreferrer" target="_blank" title="Google Review">
@@ -392,9 +392,7 @@
                 Roxanna Morales
                </p>
               </div>
-              <div aria-label="5 de 5 estrellas" class="reviews-group-7" role="img">
-               ★★★★★
-              </div>
+              <div aria-label="5 de 5 estrellas" class="reviews-group-7" role="img"><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg></div>
              </div>
             </div>
             <a class="reviews-link" href="https://share.google/purlU9RpUvgaZPojX" rel="noopener noreferrer" target="_blank" title="Google Review">
@@ -432,9 +430,7 @@
                 El Diosero Del Pino
                </p>
               </div>
-              <div aria-label="5 de 5 estrellas" class="reviews-group-7" role="img">
-               ★★★★★
-              </div>
+              <div aria-label="5 de 5 estrellas" class="reviews-group-7" role="img"><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg></div>
              </div>
             </div>
             <a class="reviews-link" href="https://share.google/OCe2QnRZVYEC6WvKY" rel="noopener noreferrer" target="_blank" title="Google Review">
@@ -472,9 +468,7 @@
                 M Elevadores
                </p>
               </div>
-              <div aria-label="5 de 5 estrellas" class="reviews-group-7" role="img">
-               ★★★★★
-              </div>
+              <div aria-label="5 de 5 estrellas" class="reviews-group-7" role="img"><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg></div>
              </div>
             </div>
             <a class="reviews-link" href="https://share.google/RbJPbXOddhdxozFfa" rel="noopener noreferrer" target="_blank" title="Google Review">
@@ -510,9 +504,7 @@
                 Daniel Villa Lopez
                </p>
               </div>
-              <div aria-label="5 de 5 estrellas" class="reviews-group-7" role="img">
-               ★★★★★
-              </div>
+              <div aria-label="5 de 5 estrellas" class="reviews-group-7" role="img"><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg></div>
              </div>
             </div>
             <a class="reviews-link" href="https://share.google/i7FWUleapn9B9qfNt" rel="noopener noreferrer" target="_blank" title="Google Review">
@@ -548,9 +540,7 @@
                 Francisco Cueto
                </p>
               </div>
-              <div aria-label="5 de 5 estrellas" class="reviews-group-7" role="img">
-               ★★★★★
-              </div>
+              <div aria-label="5 de 5 estrellas" class="reviews-group-7" role="img"><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg></div>
              </div>
             </div>
             <a class="reviews-link" href="https://share.google/0oeiEXJmKVmniugrE" rel="noopener noreferrer" target="_blank" title="Google Review">
@@ -588,9 +578,7 @@
                 Rosío Zúñiga Inostroza
                </p>
               </div>
-              <div aria-label="5 de 5 estrellas" class="reviews-group-7" role="img">
-               ★★★★★
-              </div>
+              <div aria-label="5 de 5 estrellas" class="reviews-group-7" role="img"><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg></div>
              </div>
             </div>
             <a class="reviews-link" href="https://share.google/kMjLmxydX59mMUcln" rel="noopener noreferrer" target="_blank" title="Google Review">
@@ -626,9 +614,7 @@
                 Francia Valenzuela
                </p>
               </div>
-              <div aria-label="5 de 5 estrellas" class="reviews-group-7" role="img">
-               ★★★★★
-              </div>
+              <div aria-label="5 de 5 estrellas" class="reviews-group-7" role="img"><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg></div>
              </div>
             </div>
             <a class="reviews-link" href="https://share.google/rnAiKDaQorAVgREgT" rel="noopener noreferrer" target="_blank" title="Google Review">
@@ -666,9 +652,7 @@
                 Mónica Valenzuela
                </p>
               </div>
-              <div aria-label="5 de 5 estrellas" class="reviews-group-7" role="img">
-               ★★★★★
-              </div>
+              <div aria-label="5 de 5 estrellas" class="reviews-group-7" role="img"><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg><svg aria-hidden="true" class="review-star is-filled" height="20" width="20"><use href="#review-star"/></svg></div>
              </div>
             </div>
             <a class="reviews-link" href="https://share.google/GCtN4CcG5uOEtycE7" rel="noopener noreferrer" target="_blank" title="Google Review">
@@ -911,7 +895,7 @@
          Transformamos este baño en el Condominio Arboretum, optimizando su distribución y renovando completamente su estética. Con un diseño cuidadosamente seleccionado por los propietarios, logramos terminaciones de alto nivel y líneas modernas que realzan el valor y la funcionalidad del espacio.
         </p>
        </div>
-       <div class="project-comparison-group-7" style="aspect-ratio:16 / 9">
+       <div class="project-comparison-group-7" style="aspect-ratio:1.33 / 1">
         <div data-comparison="" data-rcs="root" style="position:relative;display:flex;overflow:hidden;touch-action:none;user-select:none;-khtml-user-select:none;-ms-user-select:none;-moz-user-select:none;-webkit-user-select:none;width:100%;height:100%">
          <img alt="Antes de la obra" data-rcs="image" decoding="async" loading="lazy" src="../../assets/images/proy-2-before-900.webp" style="display:block;width:100%;height:100%;max-width:100%;box-sizing:border-box;object-fit:cover;object-position:center center"/>
          <div data-rcs="clip-item" style="position:absolute;top:0;left:0;width:100%;height:100%;user-select:none;will-change:clip-path, transition;-khtml-user-select:none;-moz-user-select:none;-webkit-user-select:none">
@@ -957,7 +941,7 @@
          <br/>
         </p>
        </div>
-       <div class="project-comparison-group-7" style="aspect-ratio:16 / 9">
+       <div class="project-comparison-group-7" style="aspect-ratio:2.17 / 1">
         <div data-comparison="" data-rcs="root" style="position:relative;display:flex;overflow:hidden;touch-action:none;user-select:none;-khtml-user-select:none;-ms-user-select:none;-moz-user-select:none;-webkit-user-select:none;width:100%;height:100%">
          <img alt="Antes de la obra" data-rcs="image" decoding="async" loading="lazy" src="../../assets/images/proy-3-before-900.webp" style="display:block;width:100%;height:100%;max-width:100%;box-sizing:border-box;object-fit:cover;object-position:center center"/>
          <div data-rcs="clip-item" style="position:absolute;top:0;left:0;width:100%;height:100%;user-select:none;will-change:clip-path, transition;-khtml-user-select:none;-moz-user-select:none;-webkit-user-select:none">
@@ -1000,7 +984,7 @@
          Revivimos y modernizamos 1.100 m2 de urgencia en el Hospital San Borja tras un incendio. Superamos desafíos de acceso para entregar espacios funcionales. Se realizaron tabiquerías, cielos, electricidad, nivelación de pisos, muebles, pintura y otras terminaciones bajo especificaciones de establecimientos.
         </p>
        </div>
-       <div class="project-comparison-group-7" style="aspect-ratio:16 / 9">
+       <div class="project-comparison-group-7" style="aspect-ratio:2.16 / 1">
         <div data-comparison="" data-rcs="root" style="position:relative;display:flex;overflow:hidden;touch-action:none;user-select:none;-khtml-user-select:none;-ms-user-select:none;-moz-user-select:none;-webkit-user-select:none;width:100%;height:100%">
          <img alt="Antes de la obra" data-rcs="image" decoding="async" loading="lazy" src="../../assets/images/proy-1-before-900.webp" style="display:block;width:100%;height:100%;max-width:100%;box-sizing:border-box;object-fit:cover;object-position:center center"/>
          <div data-rcs="clip-item" style="position:absolute;top:0;left:0;width:100%;height:100%;user-select:none;will-change:clip-path, transition;-khtml-user-select:none;-moz-user-select:none;-webkit-user-select:none">
@@ -1046,7 +1030,7 @@
          <br/>
         </p>
        </div>
-       <div class="project-comparison-group-7" style="aspect-ratio:16 / 9">
+       <div class="project-comparison-group-7" style="aspect-ratio:1.50 / 1">
         <div data-comparison="" data-rcs="root" style="position:relative;display:flex;overflow:hidden;touch-action:none;user-select:none;-khtml-user-select:none;-ms-user-select:none;-moz-user-select:none;-webkit-user-select:none;width:100%;height:100%">
          <img alt="Antes de la obra" data-rcs="image" decoding="async" loading="lazy" src="../../assets/images/proy-4-att-before-900.webp" style="display:block;width:100%;height:100%;max-width:100%;box-sizing:border-box;object-fit:cover;object-position:center center"/>
          <div data-rcs="clip-item" style="position:absolute;top:0;left:0;width:100%;height:100%;user-select:none;will-change:clip-path, transition;-khtml-user-select:none;-moz-user-select:none;-webkit-user-select:none">
@@ -1155,7 +1139,7 @@
     </div>
     <section class="closing" id="closing">
      <div>
-      <form class="closing-form" data-quote-form="" hidden method="post">
+      <form class="closing-form" data-campaign-form hidden method="post" novalidate>
        <div class="closing-group-2">
         <div class="label-row">
          <label for="name-2">
@@ -1165,7 +1149,7 @@
           Por favor ingresa tu nombre
          </span>
         </div>
-        <input autocomplete="name" id="name-2" name="name" placeholder="Ej. Juan Pérez" required="" type="text"/>
+        <input data-error="name-error-2" autocomplete="name" id="name-2" name="name" placeholder="Ej. Juan Pérez" required="" type="text"/>
        </div>
        <div class="closing-group-2">
         <div class="label-row">
@@ -1175,7 +1159,7 @@
          <span class="error-message" hidden="" id="email-error-2">
          </span>
         </div>
-        <input autocomplete="email" id="email-2" name="email" placeholder="Ej. juan@email.com" required="" type="email"/>
+        <input data-error="email-error-2" autocomplete="email" id="email-2" name="email" placeholder="Ej. juan@email.com" required="" type="email"/>
        </div>
        <div class="closing-group-2">
         <div class="label-row">
@@ -1185,7 +1169,7 @@
          <span class="error-message" hidden="" id="phone-error-2">
          </span>
         </div>
-        <input autocomplete="tel" id="phone-2" name="phone" placeholder="Ej. +56 9 1234 5678" required="" type="tel"/>
+        <input data-error="phone-error-2" autocomplete="tel" id="phone-2" name="phone" placeholder="Ej. +521234567890" required="" type="tel"/>
        </div>
        <div class="closing-group-2">
         <div class="label-row">
@@ -1199,14 +1183,14 @@
        </div>
        <div class="closing-group-3">
         <button type="submit">
-         Continuar por WhatsApp
+         Quiero transformar mi espacio
         </button>
        </div>
       </form>
       <a class="quote-fallback" data-quote-fallback href="https://wa.me/56964904389">
        Contactar a Clarosur por WhatsApp
       </a>
-      <p aria-live="polite" class="hidden" role="status" style="color:white;min-height:1.25rem;margin-top:0.5rem">
+      <p aria-live="polite" data-campaign-status role="status" style="color:white;min-height:1.25rem;margin-top:0.5rem">
       </p>
      </div>
      <div>
@@ -1228,7 +1212,7 @@
        </h1>
       </div>
       <div class="faq-list">
-       <details class="faq-item">
+       <details class="faq-item" name="preguntas-frecuentes">
         <summary class="faq-question">
          <span aria-hidden="true" class="faq-span">
          </span>
@@ -1242,7 +1226,7 @@
          </p>
         </div>
        </details>
-       <details class="faq-item">
+       <details class="faq-item" name="preguntas-frecuentes">
         <summary class="faq-question">
          <span aria-hidden="true" class="faq-span">
          </span>
@@ -1256,7 +1240,7 @@
          </p>
         </div>
        </details>
-       <details class="faq-item">
+       <details class="faq-item" name="preguntas-frecuentes">
         <summary class="faq-question">
          <span aria-hidden="true" class="faq-span">
          </span>
@@ -1270,7 +1254,7 @@
          </p>
         </div>
        </details>
-       <details class="faq-item">
+       <details class="faq-item" name="preguntas-frecuentes">
         <summary class="faq-question">
          <span aria-hidden="true" class="faq-span">
          </span>

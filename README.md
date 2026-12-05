@@ -6,7 +6,7 @@ Réplica estática de las diez páginas públicas de Clarosur. El sitio usa HTML
 
 Ejecuta `python -m http.server 8080 --bind 127.0.0.1` desde la raíz y abre [localhost:8080](http://localhost:8080/). No se requiere instalar paquetes ni compilar.
 
-Para ejecutar las pruebas de navegador, instala Playwright para Python en tu entorno de pruebas y ejecuta `python tests/browser_smoke.py`. Las pruebas usan Chrome instalado y simulan WhatsApp localmente.
+Para ejecutar las pruebas de navegador, instala Playwright para Python en tu entorno de pruebas y ejecuta `python tests/browser_smoke.py`. Las pruebas usan Chrome instalado y simulan EmailJS y WhatsApp sin enviar mensajes.
 
 ## Publicación
 
@@ -25,4 +25,4 @@ Publica `index.html`, `assets/`, las carpetas de las páginas, `robots.txt` y `s
 | Construcciones | `/landing/construcciones/` |
 | Terrazas | `/landing/terrazas/` |
 
-Los formularios abren WhatsApp de Clarosur con los datos ingresados. El visitante revisa y envía el mensaje en WhatsApp. Si el formulario no está disponible, un enlace abre el chat directo. El envío por correo del sitio de referencia requeriría un servicio de recepción.
+Los formularios de las cuatro campañas usan el servicio y la plantilla públicos de EmailJS que ya utiliza Clarosur. EmailJS debe admitir el dominio desde el que se sirve la landing. Si el envío falla o el script no carga, hay un enlace directo a WhatsApp. La página `/cotiza/` prepara su mensaje en WhatsApp.
