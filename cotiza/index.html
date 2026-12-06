@@ -2,6 +2,7 @@
 <html lang="es-CL">
  <head>
   <meta charset="utf-8"/>
+  <script async src="../assets/tracking.js"></script>
   <meta content="width=device-width, initial-scale=1" name="viewport"/>
   <title>
    Cotiza tu proyecto | Clarosur
@@ -14,8 +15,12 @@
   <link href="../assets/interaction.css" rel="stylesheet"/>
   <script defer="" src="../assets/site.js">
   </script>
+  <script defer src="../assets/contact.js"></script>
  </head>
  <body class="corporate">
+  <noscript>
+   <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PFK27GSR" title="Google Tag Manager" width="0" height="0" hidden></iframe>
+  </noscript>
   <a class="skip-link" href="#contenido">
    Saltar al contenido
   </a>
@@ -131,7 +136,7 @@
      <div class="section-inner">
       <div class="quote-panel">
        <div class="quote-inner">
-        <form class="quote-form" data-quote-form="" hidden method="post">
+        <form class="quote-form" data-contact-form hidden method="post" novalidate>
          <h2>
           Contáctenos para cotizar su proyecto
          </h2>
@@ -141,26 +146,24 @@
          <label for="firstname">
           Nombre
          </label>
-         <input autocomplete="name" id="firstname" name="firstname" required="" type="text"/>
-         <span class="error" hidden="">
-         </span>
+         <input autocomplete="name" data-error="firstname-error" id="firstname" name="name" required type="text"/>
+         <span hidden id="firstname-error"></span>
          <label for="email">
           Email
          </label>
-         <input autocomplete="email" id="email" name="email" required="" type="email" value=""/>
-         <span class="error" hidden="">
-         </span>
+         <input autocomplete="email" data-error="email-error" id="email" name="email" required type="email"/>
+         <span hidden id="email-error"></span>
          <label for="message">
           En que podemos ayudarlo?
          </label>
-         <textarea cols="50" id="message" name="message" required="" rows="4" type="text"></textarea>
-         <span class="error" hidden="">
-         </span>
-         <input name="Contact Us" type="submit" value="Enviar por WhatsApp"/>
+         <textarea cols="50" data-error="message-error" id="message" name="message" required rows="4"></textarea>
+         <span hidden id="message-error"></span>
+         <button type="submit">Enviar cotización</button>
         </form>
-        <a class="quote-fallback" data-quote-fallback href="https://wa.me/56964904389">
-         Contactar a Clarosur por WhatsApp
+        <a class="quote-fallback" data-quote-fallback href="mailto:obras@clarosur.cl">
+         Escribir a obras@clarosur.cl
         </a>
+        <p aria-live="polite" class="quote-status" data-contact-status role="status"></p>
        </div>
       </div>
      </div>

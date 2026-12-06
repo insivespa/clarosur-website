@@ -3,8 +3,9 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import unquote, urlsplit
 from unittest import TestCase, main
+from xml.etree import ElementTree
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -12,6 +13,10 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 CAMPAIGNS = ('ampliaciones', 'construcciones', 'remodelaciones', 'terrazas')
 CAMPAIGN_MAIL_URL = 'https://api.emailjs.com/api/v1.0/email/send'
+CONTACT_RECIPIENT = 'obras@clarosur.cl'
+CONTACT_TEMPLATE = 'template_tjnet8s'
+GTM_URL = 'https://www.googletagmanager.com/gtm.js?id=GTM-PFK27GSR'
+GTM_FALLBACK_URL = 'https://www.googletagmanager.com/ns.html?id=GTM-PFK27GSR'
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -35,6 +40,16 @@ def swipe(page, x, y, dx, dy):
     touch.detach()
 
 
+def serve_replica(route):
+    path = ROOT / unquote(urlsplit(route.request.url).path).lstrip('/')
+    if path.is_dir():
+        path /= 'index.html'
+    if path.is_file():
+        route.fulfill(path=path)
+    else:
+        route.fulfill(status=404)
+
+
 class StaticSiteTests(TestCase):
     @classmethod
     def setUpClass(cls):
@@ -56,33 +71,95 @@ class StaticSiteTests(TestCase):
         self.addCleanup(page.close)
         page.route('https://wa.me/**', lambda route: route.fulfill(body='Prueba local'))
         page.route(CAMPAIGN_MAIL_URL, lambda route: route.abort())
+        page.route('https://www.googletagmanager.com/**', lambda route: route.abort())
         return page
 
-    def test_quote_rejects_whitespace_and_preserves_message(self):
+    def test_quote_rejects_whitespace_and_uses_the_original_template(self):
         page = self.page()
+        deliveries = []
+
+        def email(route):
+            deliveries.append(route.request.post_data_json)
+            route.fulfill(status=200, body='OK', headers={'Access-Control-Allow-Origin': '*'})
+
+        page.route(CAMPAIGN_MAIL_URL, email)
         page.goto(f'{self.base_url}/cotiza/')
         form = page.locator('form')
-        name, email, message = (form.locator(f'[name={key}]') for key in ('firstname', 'email', 'message'))
+        name, visitor_email, message = (form.locator(f'[name={key}]') for key in ('name', 'email', 'message'))
         name.fill('   ')
-        email.fill('prueba@example.com')
+        visitor_email.fill('prueba@example.com')
         message.fill('   ')
 
         form.locator('[type=submit]').click()
-        self.assertTrue(name.evaluate('(field) => field.validity.customError'))
+        expect(name).to_have_attribute('aria-invalid', 'true')
         name.fill('Cliente de prueba')
         form.locator('[type=submit]').click()
-        self.assertTrue(message.evaluate('(field) => field.validity.customError'))
+        expect(message).to_have_attribute('aria-invalid', 'true')
         expect(page).to_have_url(f'{self.base_url}/cotiza/')
+        self.assertFalse(deliveries)
 
         message.fill('Quiero cotizar una ampliación.')
+        visitor_email.fill('prueba@-example.com')
         form.locator('[type=submit]').click()
-        page.wait_for_url('https://wa.me/**')
-        query = parse_qs(urlsplit(page.url).query)
-        self.assertEqual(set(query), {'text'})
-        self.assertIn('Nombre: Cliente de prueba', query['text'][0])
-        self.assertIn('Quiero cotizar una ampliación.', query['text'][0])
+        expect(visitor_email).to_have_attribute('aria-invalid', 'true')
+        self.assertFalse(deliveries)
 
-    def test_campaign_quote_sends_original_email_payload_and_shows_confirmation(self):
+        visitor_email.fill('prueba@example.com')
+        form.locator('[type=submit]').click()
+        expect(page.locator('.quote-status .success')).to_have_text('¡Gracias! Te contactaremos pronto.')
+        self.assertEqual(len(deliveries), 1)
+        self.assertEqual(deliveries[0]['template_id'], CONTACT_TEMPLATE)
+        params = deliveries[0]['template_params']
+        self.assertEqual(params['to_email'], 'prueba@example.com')
+        self.assertEqual(params['reply_to'], 'prueba@example.com')
+        self.assertEqual(params['from_name'], 'Cliente de prueba')
+        self.assertEqual(params['to_name'], 'Cliente de prueba')
+        self.assertEqual(params['to_phone'], '')
+        self.assertIn('Nombre: Cliente de prueba', params['message'])
+        self.assertIn('Quiero cotizar una ampliación.', params['message'])
+        expect(page).to_have_url(f'{self.base_url}/cotiza/')
+
+    def test_all_public_routes_load_the_original_container_once(self):
+        page = self.page()
+        page.route('https://www.clarosur.cl/**', serve_replica)
+        loads = []
+
+        def load_container(route):
+            loads.append(route.request.url)
+            route.fulfill(content_type='application/javascript', body='window.containerTestLoaded = true;')
+
+        page.route(GTM_URL, load_container)
+        sitemap = ElementTree.parse(ROOT / 'sitemap.xml')
+        for entry in sitemap.findall('.//{*}loc'):
+            with self.subTest(url=entry.text):
+                loads.clear()
+                page.goto(entry.text)
+                self.assertEqual(loads, [GTM_URL])
+                self.assertTrue(page.evaluate('window.containerTestLoaded'))
+                self.assertEqual(page.evaluate('window.dataLayer.map(entry => entry.event)'), ['gtm.js'])
+
+    def test_local_preview_does_not_load_tag_manager(self):
+        page = self.page()
+        loads = []
+
+        def block_container(route):
+            loads.append(route.request.url)
+            route.abort()
+
+        page.route('https://www.googletagmanager.com/**', block_container)
+        page.goto(f'{self.base_url}/landing/ampliaciones/')
+        expect(page.locator('script[src$="/tracking.js"]')).to_have_count(1)
+        self.assertEqual(loads, [])
+        self.assertTrue(page.evaluate('window.dataLayer === undefined'))
+
+    def test_production_without_javascript_keeps_the_original_container_iframe(self):
+        page = self.page(java_script_enabled=False)
+        page.route('https://www.clarosur.cl/**', serve_replica)
+        page.route(GTM_FALLBACK_URL, lambda route: route.fulfill(body='Contenedor simulado'))
+        with page.expect_request(GTM_FALLBACK_URL):
+            page.goto('https://www.clarosur.cl/landing/ampliaciones/')
+
+    def test_campaign_quote_uses_the_original_template_and_shows_confirmation(self):
         page = self.page()
         requests = []
 
@@ -101,18 +178,59 @@ class StaticSiteTests(TestCase):
         form.locator('[name=email]').fill('prueba@example.com')
         form.locator('[name=phone]').fill('+56912345678')
         button.click()
-        expect(page.locator('#closing [role=status]')).to_have_text('¡Gracias! Te contactaremos pronto.')
+        status = page.locator('#closing [role=status]')
+        expect(page.locator('#closing .success')).to_have_text('¡Gracias! Te contactaremos pronto.')
         self.assertEqual(len(requests), 1)
+        self.assertEqual(requests[0]['template_id'], CONTACT_TEMPLATE)
         params = requests[0]['template_params']
+        self.assertEqual(params['to_email'], 'prueba@example.com')
         self.assertEqual(params['reply_to'], 'prueba@example.com')
+        self.assertEqual(params['from_name'], 'Cliente de prueba')
+        self.assertEqual(params['to_name'], 'Cliente de prueba')
         self.assertEqual(params['to_phone'], '+56912345678')
+        self.assertIn('Teléfono: +56912345678', params['message'])
         self.assertIn('/landing/ampliaciones?utm_source=prueba', params['message'])
         self.assertNotIn('token=valor-de-prueba', params['message'])
         expect(form.locator('[name=name]')).to_have_value('')
+
+        status.scroll_into_view_if_needed()
+        expect(status).to_be_in_viewport(ratio=0.5)
+        page.evaluate('window.scrollTo({top: 0, behavior: "instant"})')
+        expect(page.locator('#closing .success')).to_have_count(0)
+        status.scroll_into_view_if_needed()
+        expect(status).to_have_text('¡Gracias! Te contactaremos pronto.')
+        expect(page.locator('#closing .success')).to_have_count(0)
+
         button.click()
         expect(form.locator('#name-error-2')).to_be_visible()
         expect(page.locator('#closing [role=status]')).to_be_empty()
+        expect(page.locator('#closing .success')).to_have_count(0)
         self.assertEqual(len(requests), 1)
+
+    def test_all_campaign_forms_share_the_original_template(self):
+        page = self.page(width=1440)
+        deliveries = []
+
+        def email(route):
+            deliveries.append(route.request.post_data_json)
+            route.fulfill(status=200, body='OK', headers={'Access-Control-Allow-Origin': '*'})
+
+        page.route(CAMPAIGN_MAIL_URL, email)
+        for name in CAMPAIGNS:
+            page.goto(f'{self.base_url}/landing/{name}/')
+            for section in ('#inicio', '#closing'):
+                with self.subTest(campaign=name, section=section):
+                    form = page.locator(f'{section} form')
+                    form.locator('[name=name]').fill('Cliente de prueba')
+                    form.locator('[name=email]').fill('prueba@example.com')
+                    form.locator('[name=phone]').fill('+56912345678')
+                    form.locator('[type=submit]').click()
+                    expect(page.locator(f'{section} [role=status] .success')).to_be_visible()
+        self.assertEqual(len(deliveries), 8)
+        for delivery in deliveries:
+            self.assertEqual(delivery['template_id'], CONTACT_TEMPLATE)
+            self.assertEqual(delivery['template_params']['to_email'], 'prueba@example.com')
+            self.assertEqual(delivery['template_params']['reply_to'], 'prueba@example.com')
 
     def test_campaign_email_error_preserves_form_and_offers_contact_link(self):
         page = self.page(width=1440)
@@ -129,12 +247,15 @@ class StaticSiteTests(TestCase):
             'Ocurrió un error al enviar el formulario. Intenta nuevamente.'
         )
         expect(form.locator('[name=name]')).to_have_value('Cliente de prueba')
-        expect(page.locator('#inicio [data-quote-fallback]')).to_be_visible()
+        fallback = page.locator('#inicio [data-quote-fallback]')
+        expect(fallback).to_be_visible()
+        expect(fallback).to_have_attribute('href', f'mailto:{CONTACT_RECIPIENT}')
+        expect(page.locator('#inicio .success')).to_have_count(0)
 
     def test_campaign_email_timeout_restores_fields_and_both_submission_buttons(self):
         page = self.page(width=1440)
         page.clock.install()
-        page.route(CAMPAIGN_MAIL_URL, lambda _route: None)
+        page.route(CAMPAIGN_MAIL_URL, lambda route: self.addCleanup(route.abort))
         page.goto(f'{self.base_url}/landing/remodelaciones/')
         form = page.locator('#inicio form')
         name = form.locator('[name=name]')
@@ -152,9 +273,10 @@ class StaticSiteTests(TestCase):
 
         page.clock.run_for(15000)
         expect(page.locator('#inicio [role=status]')).to_have_text(
-            'No pudimos confirmar el envío. Puedes contactar por WhatsApp.'
+            'No pudimos confirmar el envío. Puedes escribirnos por correo.'
         )
         expect(page.locator('#inicio [data-quote-fallback]')).to_be_visible()
+        expect(page.locator('#inicio .success')).to_have_count(0)
         expect(name).to_have_value('Cliente de prueba')
         expect(name).to_be_editable()
         expect(top_button).to_be_enabled()
@@ -162,8 +284,7 @@ class StaticSiteTests(TestCase):
 
     def test_contact_link_works_if_script_fails_to_load(self):
         page = self.page(width=1440)
-        page.route('**/assets/site.js', lambda route: route.abort())
-        page.route('**/assets/campaign-contact.js', lambda route: route.abort())
+        page.route('**/assets/contact.js', lambda route: route.abort())
         for path in ('/cotiza/', *(f'/landing/{name}/' for name in CAMPAIGNS)):
             with self.subTest(path=path):
                 page.goto(self.base_url + path)
@@ -171,11 +292,7 @@ class StaticSiteTests(TestCase):
                     expect(form).to_be_hidden()
                     fallback = form.locator('xpath=following-sibling::*[1]')
                     expect(fallback).to_be_visible()
-                    expect(fallback).to_have_attribute('href', 'https://wa.me/56964904389')
-        page.goto(f'{self.base_url}/cotiza/')
-        page.get_by_role('link', name='Contactar a Clarosur por WhatsApp').click()
-        page.wait_for_url('https://wa.me/**')
-        self.assertEqual(urlsplit(page.url).query, '')
+                    expect(fallback).to_have_attribute('href', f'mailto:{CONTACT_RECIPIENT}')
 
     def test_gallery_uses_reference_framing_and_controls_change_the_photo(self):
         for width in (320, 390, 1440):
@@ -213,7 +330,7 @@ class StaticSiteTests(TestCase):
 
     def test_gallery_uses_the_latest_choice_while_an_image_is_still_loading(self):
         page = self.page(width=1440)
-        page.route('**/vivienda-solida-02.webp', lambda _route: None)
+        page.route('**/vivienda-solida-02.webp', lambda route: self.addCleanup(route.abort))
         page.goto(f'{self.base_url}/landing/construcciones/')
         photo = page.locator('[data-gallery-image]').first
         first_photo = photo.get_attribute('src')

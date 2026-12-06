@@ -299,7 +299,7 @@ body label {
 .quote-form input:focus {
   box-shadow: 0 0 0 2px #67614B;
 }
-.quote-form input.error {
+.quote-form input[aria-invalid="true"] {
   border: 1px solid #ff3355;
 }
 .quote-form textarea {
@@ -319,7 +319,7 @@ body label {
 .quote-form textarea:focus {
   box-shadow: 0 0 0 2px #67614B;
 }
-.quote-form textarea.error {
+.quote-form textarea[aria-invalid="true"] {
   border: 1px solid #ff3355;
 }
 .quote-form span {
@@ -331,7 +331,7 @@ body label {
   line-height: 16px;
   min-height: 22px;
 }
-.quote-form input[type="submit"] {
+.quote-form button[type="submit"] {
   margin-top: 26px;
 
   display: flex;
@@ -355,19 +355,23 @@ body label {
   -webkit-appearance: none;
   appearance: none;
 }
-.quote-form input[type="submit"]:hover {
+.quote-form button[type="submit"]:hover {
   background-color: #087df3;
   color: #fff;
 }
 @media (max-width:768px) {
-  .quote-form input[type="submit"] {
+  .quote-form button[type="submit"] {
     margin-bottom: 16px;
   }
 }
 @media (max-width:500px) {
-  .quote-form input[type="submit"] {
+  .quote-form button[type="submit"] {
     margin-bottom: 0;
   }
+}
+.quote-status:not(:empty) {
+  margin-top: 12px;
+  text-align: center;
 }
 .hero-content {
   width: 100%;

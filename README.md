@@ -6,11 +6,13 @@ Réplica estática de las diez páginas públicas de Clarosur. El sitio usa HTML
 
 Ejecuta `python -m http.server 8080 --bind 127.0.0.1` desde la raíz y abre [localhost:8080](http://localhost:8080/). No se requiere instalar paquetes ni compilar.
 
-Para ejecutar las pruebas de navegador, instala Playwright para Python en tu entorno de pruebas y ejecuta `python tests/browser_smoke.py`. Las pruebas usan Chrome instalado y simulan EmailJS y WhatsApp sin enviar mensajes.
+Para ejecutar las pruebas de navegador, instala Playwright para Python en tu entorno de pruebas y ejecuta `python tests/browser_smoke.py`. Las pruebas usan Chrome instalado y simulan EmailJS sin enviar correos.
 
-## Publicación
+## Publicación en Vercel
 
-Publica `index.html`, `assets/`, las carpetas de las páginas, `robots.txt` y `sitemap.xml` en un alojamiento estático con soporte para `index.html` en directorios. Mantén la estructura de carpetas y configura la redirección de `/nosotros` a `/nosotros/` y el equivalente para las demás rutas si el alojamiento no la hace por defecto. Las URLs canónicas, el sitemap y `robots.txt` usan como dominio final `https://www.clarosur.cl`.
+Al importar el repositorio en Vercel, usa su raíz como **Root Directory**. `vercel.json` selecciona **Other** y sirve el sitio directamente desde esa carpeta, sin instalación, compilación ni variables de entorno. `.vercelignore` excluye las pruebas y este README.
+
+Vercel redirige la versión sin barra final de cada página a la ruta con barra del sitemap. Por ejemplo, `/landing/remodelaciones` redirige a `/landing/remodelaciones/`. Esto conserva la navegación y las rutas relativas de los recursos. Configura `www.clarosur.cl` como dominio principal en Vercel y redirige `clarosur.cl` hacia él. Las URLs canónicas, el sitemap y `robots.txt` apuntan a `https://www.clarosur.cl`.
 
 | Sección | Ruta |
 | --- | --- |
@@ -25,4 +27,8 @@ Publica `index.html`, `assets/`, las carpetas de las páginas, `robots.txt` y `s
 | Construcciones | `/landing/construcciones/` |
 | Terrazas | `/landing/terrazas/` |
 
-Los formularios de las cuatro campañas usan el servicio y la plantilla públicos de EmailJS que ya utiliza Clarosur. EmailJS debe admitir el dominio desde el que se sirve la landing. Si el envío falla o el script no carga, hay un enlace directo a WhatsApp. La página `/cotiza/` prepara su mensaje en WhatsApp.
+Los nueve formularios de cotización usan la plantilla original `formulario-clarosur` (`template_tjnet8s`) de EmailJS. Si el envío falla o el script no carga, aparece un enlace para escribir a `obras@clarosur.cl`.
+
+La plantilla usa el correo ingresado en el formulario (`{{reply_to}}`) como destinatario principal y dirección de respuesta, con copia a `obras@clarosur.cl`. **CCO** está vacío y la respuesta automática está desactivada. Si EmailJS tiene activa una lista de orígenes permitidos, el dominio desde el que se pruebe o use el formulario debe estar incluido.
+
+Las diez páginas reutilizan el contenedor `GTM-PFK27GSR`. Su JavaScript se activa en `https://www.clarosur.cl` y `https://clarosur.cl`. El contenedor mantiene las conversiones de Google Ads para clics en `tel:+` y `wa.me`, y para las confirmaciones visibles de cotización tras una respuesta exitosa de EmailJS.

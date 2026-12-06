@@ -44,38 +44,3 @@ if (menuToggle) {
     if (!mobile.matches) setMenu(false);
   });
 }
-
-document.querySelectorAll('[data-quote-form]').forEach((form) => {
-  const fallback = form.nextElementSibling;
-  if (!fallback?.matches('a[data-quote-fallback]')) return;
-
-  form.addEventListener('input', (event) => {
-    if (event.target.validity?.customError) event.target.setCustomValidity('');
-  });
-
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const blankField = [...form.querySelectorAll('[required]')].find((field) => !field.value.trim());
-    if (blankField) {
-      blankField.setCustomValidity('Completa este campo.');
-      blankField.reportValidity();
-      return;
-    }
-
-    const values = new FormData(form);
-    const name = String(values.get('name') ?? values.get('firstname') ?? '').trim();
-    const email = String(values.get('email') ?? '').trim();
-    const phone = String(values.get('phone') ?? '').trim();
-    const message = String(values.get('message') ?? '').trim();
-    const fields = ['Hola, quiero cotizar un proyecto con Clarosur.', '', `Nombre: ${name}`, `Correo: ${email}`];
-    if (phone) fields.push(`Teléfono: ${phone}`);
-    if (message) fields.push('', message);
-
-    const destination = new URL(fallback.href);
-    destination.searchParams.set('text', fields.join('\n'));
-    window.location.assign(destination);
-  });
-
-  form.hidden = false;
-  fallback.hidden = true;
-});
