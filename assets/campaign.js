@@ -144,18 +144,36 @@ document.querySelectorAll('.reviews-group-2').forEach((carousel) => {
 
 document.querySelectorAll('[data-gallery-image]').forEach((image) => {
   const photos = image.dataset.photos.split(' ');
-  let shown = 0;
+  const frame = image.parentElement;
+  const autoplay = image.hasAttribute('data-autoplay');
+  let current = image;
+  let requested = 0;
+  let pending;
   let timer;
   let animation;
   let inView = false;
 
-  function show(direction) {
-    shown = (shown + direction + photos.length) % photos.length;
-    image.src = photos[shown];
-    image.setAttribute('aria-label', `${image.alt}, foto ${shown + 1} de ${photos.length}`);
+  async function show(direction) {
+    const index = (requested + direction + photos.length) % photos.length;
+    requested = index;
+    pending?.removeAttribute('src');
+    const next = current.cloneNode(false);
+    next.src = photos[index];
+    next.loading = 'eager';
+    pending = next;
+
+    // Keep the current image in the frame until the latest request is ready to paint.
+    const ready = await next.decode().then(() => true, () => false);
+    if (pending !== next) return;
+    pending = undefined;
+    if (!ready) return;
+
+    next.setAttribute('aria-label', `${next.alt}, foto ${index + 1} de ${photos.length}`);
     animation?.cancel();
+    current.replaceWith(next);
+    current = next;
     if (!reduceMotion.matches) {
-      animation = image.animate([
+      animation = current.animate([
         { opacity: 0, transform: `translateX(${110 * direction}%)` },
         { opacity: 1, transform: 'translateX(0)' },
       ], { duration: 300, easing: 'ease-out' });
@@ -164,9 +182,9 @@ document.querySelectorAll('[data-gallery-image]').forEach((image) => {
 
   function restart() {
     clearInterval(timer);
-    if (inView && image.hasAttribute('data-autoplay')) {
+    if (inView && autoplay) {
       timer = setInterval(() => {
-        if (!document.hidden && !reduceMotion.matches) show(1);
+        if (!pending && !document.hidden && !reduceMotion.matches) show(1);
       }, 3000);
     }
   }
@@ -174,9 +192,9 @@ document.querySelectorAll('[data-gallery-image]').forEach((image) => {
   new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting;
     restart();
-  }).observe(image.parentElement);
+  }).observe(frame);
 
-  image.parentElement.querySelectorAll('[data-gallery-direction]').forEach((button) => {
+  frame.querySelectorAll('[data-gallery-direction]').forEach((button) => {
     button.addEventListener('click', () => {
       show(Number(button.dataset.galleryDirection));
       restart();
@@ -187,6 +205,7 @@ document.querySelectorAll('[data-gallery-image]').forEach((image) => {
 
 document.querySelectorAll('[data-comparison]').forEach((comparison) => {
   const slider = comparison.querySelector('[role="slider"]');
+  let touch;
 
   function reveal(value) {
     const percent = Math.round(Math.max(0, Math.min(100, value)));
@@ -200,12 +219,32 @@ document.querySelectorAll('[data-comparison]').forEach((comparison) => {
   }
 
   comparison.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
+    if (!event.isPrimary || event.button !== 0) return;
     comparison.setPointerCapture(event.pointerId);
-    followPointer(event);
+    if (event.pointerType === 'touch') {
+      touch = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    } else {
+      followPointer(event);
+    }
   });
   comparison.addEventListener('pointermove', (event) => {
-    if (comparison.hasPointerCapture(event.pointerId)) followPointer(event);
+    if (!event.isPrimary || !comparison.hasPointerCapture(event.pointerId)) return;
+    if (touch?.id === event.pointerId) {
+      const x = Math.abs(event.clientX - touch.x);
+      const y = Math.abs(event.clientY - touch.y);
+      if (!touch.axis && Math.max(x, y) >= 8) touch.axis = x > y ? 'horizontal' : 'vertical';
+      if (touch.axis !== 'horizontal') return;
+    }
+    followPointer(event);
+  });
+  comparison.addEventListener('pointerup', (event) => {
+    if (touch?.id !== event.pointerId) return;
+    const movement = Math.max(Math.abs(event.clientX - touch.x), Math.abs(event.clientY - touch.y));
+    if (touch.axis === 'horizontal' || (!touch.axis && movement < 8)) followPointer(event);
+    touch = undefined;
+  });
+  comparison.addEventListener('lostpointercapture', (event) => {
+    if (touch?.id === event.pointerId) touch = undefined;
   });
   slider.addEventListener('keydown', (event) => {
     const current = Number(slider.getAttribute('aria-valuenow'));

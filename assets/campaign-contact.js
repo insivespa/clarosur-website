@@ -82,6 +82,7 @@ campaignForms.forEach((form) => {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (campaignSending) return;
+    showStatus('');
     tried = true;
     const invalid = fields.filter((field) => !validate(field));
     if (invalid.length) {

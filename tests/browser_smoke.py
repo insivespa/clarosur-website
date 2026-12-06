@@ -23,6 +23,18 @@ class QuietHandler(SimpleHTTPRequestHandler):
             super().copyfile(source, outputfile)
 
 
+def swipe(page, x, y, dx, dy):
+    touch = page.context.new_cdp_session(page)
+    touch.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+    for step in range(1, 11):
+        touch.send('Input.dispatchTouchEvent', {
+            'type': 'touchMove',
+            'touchPoints': [{'x': round(x + dx * step / 10), 'y': round(y + dy * step / 10)}],
+        })
+    touch.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+    touch.detach()
+
+
 class StaticSiteTests(TestCase):
     @classmethod
     def setUpClass(cls):
@@ -97,6 +109,10 @@ class StaticSiteTests(TestCase):
         self.assertIn('/landing/ampliaciones?utm_source=prueba', params['message'])
         self.assertNotIn('token=valor-de-prueba', params['message'])
         expect(form.locator('[name=name]')).to_have_value('')
+        button.click()
+        expect(form.locator('#name-error-2')).to_be_visible()
+        expect(page.locator('#closing [role=status]')).to_be_empty()
+        self.assertEqual(len(requests), 1)
 
     def test_campaign_email_error_preserves_form_and_offers_contact_link(self):
         page = self.page(width=1440)
@@ -173,10 +189,41 @@ class StaticSiteTests(TestCase):
                 self.assertEqual((height, fit), (max(frame_height, 500), 'contain'))
                 first_photo = photo.get_attribute('src')
                 page.get_by_role('button', name='Foto siguiente').first.click()
-                self.assertNotEqual(photo.get_attribute('src'), first_photo)
+                expect(photo).not_to_have_attribute('src', first_photo)
                 self.assertGreater(photo.evaluate('(img) => img.decode().then(() => img.naturalWidth)'), 0)
                 page.get_by_role('button', name='Foto anterior').first.click()
                 expect(photo).to_have_attribute('src', first_photo)
+
+    def test_gallery_preserves_visible_photo_if_the_next_image_fails(self):
+        page = self.page(width=1440)
+        broken_photo = 'vivienda-solida-02.webp'
+        page.route(f'**/{broken_photo}', lambda route: route.abort())
+        page.goto(f'{self.base_url}/landing/construcciones/')
+        photo = page.locator('[data-gallery-image]').first
+        photo.scroll_into_view_if_needed()
+        first_photo = photo.get_attribute('src')
+        next_button = page.get_by_role('button', name='Foto siguiente').first
+        with page.expect_event('requestfailed', predicate=lambda request: request.url.endswith(broken_photo)):
+            next_button.click()
+        expect(photo).to_have_attribute('src', first_photo)
+        self.assertGreater(photo.evaluate('(img) => img.decode().then(() => img.naturalWidth)'), 0)
+
+        next_button.click()
+        expect(photo).to_have_attribute('aria-label', 'Vivienda Solida, foto 3 de 8')
+
+    def test_gallery_uses_the_latest_choice_while_an_image_is_still_loading(self):
+        page = self.page(width=1440)
+        page.route('**/vivienda-solida-02.webp', lambda _route: None)
+        page.goto(f'{self.base_url}/landing/construcciones/')
+        photo = page.locator('[data-gallery-image]').first
+        first_photo = photo.get_attribute('src')
+        next_button = page.get_by_role('button', name='Foto siguiente').first
+        with page.expect_request('**/vivienda-solida-02.webp'):
+            next_button.click()
+        expect(photo).to_have_attribute('src', first_photo)
+
+        next_button.click()
+        expect(photo).to_have_attribute('aria-label', 'Vivienda Solida, foto 3 de 8')
 
     def test_campaign_contact_name_and_keyboard_focus(self):
         page = self.page()
@@ -222,14 +269,30 @@ class StaticSiteTests(TestCase):
         list_box = page.locator('#reviews .slick-list').bounding_box()
         y = round(list_box['y'] + list_box['height'] / 2)
         x = round(list_box['x'] + list_box['width']) - 25
-        touch = page.context.new_cdp_session(page)
-        touch.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
-        for step in range(1, 11):
-            touch.send('Input.dispatchTouchEvent', {
-                'type': 'touchMove', 'touchPoints': [{'x': x - step * 22, 'y': y}],
-            })
-        touch.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        swipe(page, x, y, -220, 0)
         expect(page.get_by_role('button', name='Ir a la reseña 2')).to_have_attribute('aria-current', 'true')
+
+    def test_mobile_comparison_ignores_vertical_scroll_and_keeps_touch_controls(self):
+        page = self.page(is_mobile=True, has_touch=True)
+        page.goto(f'{self.base_url}/landing/ampliaciones/#proyectos')
+        comparison = page.locator('[data-comparison]').first
+        slider = comparison.get_by_role('slider')
+        comparison.scroll_into_view_if_needed()
+        box = comparison.bounding_box()
+        x = round(box['x'] + box['width'] * .78)
+        y = round(box['y'] + box['height'] * .70)
+        initial_scroll = page.evaluate('window.scrollY')
+        swipe(page, x, y, 0, -120)
+        page.wait_for_function('start => window.scrollY > start', arg=initial_scroll)
+        expect(slider).to_have_attribute('aria-valuenow', '50')
+
+        comparison.scroll_into_view_if_needed()
+        box = comparison.bounding_box()
+        y = round(box['y'] + box['height'] / 2)
+        swipe(page, round(box['x'] + box['width'] * .25), y, round(box['width'] * .45), 0)
+        self.assertAlmostEqual(int(slider.get_attribute('aria-valuenow')), 70, delta=2)
+        page.touchscreen.tap(round(box['x'] + box['width'] * .40), y)
+        self.assertAlmostEqual(int(slider.get_attribute('aria-valuenow')), 40, delta=2)
 
     def test_visible_review_copy_can_open_its_link_without_adding_a_tab_stop(self):
         page = self.page(width=1440)
