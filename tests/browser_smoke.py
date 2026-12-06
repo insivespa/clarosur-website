@@ -17,6 +17,7 @@ CONTACT_RECIPIENT = 'obras@clarosur.cl'
 CONTACT_TEMPLATE = 'template_tjnet8s'
 GTM_URL = 'https://www.googletagmanager.com/gtm.js?id=GTM-PFK27GSR'
 GTM_FALLBACK_URL = 'https://www.googletagmanager.com/ns.html?id=GTM-PFK27GSR'
+QUOTE_SUCCESS_EVENT = {'event': 'quote_submission_success'}
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -106,7 +107,8 @@ class StaticSiteTests(TestCase):
 
         visitor_email.fill('prueba@example.com')
         form.locator('[type=submit]').click()
-        expect(page.locator('.quote-status .success')).to_have_text('¡Gracias! Te contactaremos pronto.')
+        expect(page.locator('.quote-status')).to_have_text('¡Gracias! Te contactaremos pronto.')
+        self.assertEqual(page.evaluate('window.dataLayer'), [QUOTE_SUCCESS_EVENT])
         self.assertEqual(len(deliveries), 1)
         self.assertEqual(deliveries[0]['template_id'], CONTACT_TEMPLATE)
         params = deliveries[0]['template_params']
@@ -174,12 +176,19 @@ class StaticSiteTests(TestCase):
         button.click()
         expect(form.locator('#email-error-2')).to_have_text('Por favor ingresa tu email')
         self.assertFalse(requests)
+        self.assertIsNone(page.evaluate('window.dataLayer'))
         form.locator('[name=name]').fill('Cliente de prueba')
         form.locator('[name=email]').fill('prueba@example.com')
         form.locator('[name=phone]').fill('+56912345678')
+        button.evaluate("""button => {
+            const distance = button.getBoundingClientRect().bottom - window.innerHeight + 2;
+            window.scrollBy({top: distance, behavior: 'instant'});
+        }""")
         button.click()
         status = page.locator('#closing [role=status]')
-        expect(page.locator('#closing .success')).to_have_text('¡Gracias! Te contactaremos pronto.')
+        expect(status).to_have_text('¡Gracias! Te contactaremos pronto.')
+        expect(status).not_to_be_in_viewport()
+        self.assertEqual(page.evaluate('window.dataLayer'), [QUOTE_SUCCESS_EVENT])
         self.assertEqual(len(requests), 1)
         self.assertEqual(requests[0]['template_id'], CONTACT_TEMPLATE)
         params = requests[0]['template_params']
@@ -196,15 +205,15 @@ class StaticSiteTests(TestCase):
         status.scroll_into_view_if_needed()
         expect(status).to_be_in_viewport(ratio=0.5)
         page.evaluate('window.scrollTo({top: 0, behavior: "instant"})')
-        expect(page.locator('#closing .success')).to_have_count(0)
+        expect(status).not_to_be_in_viewport()
         status.scroll_into_view_if_needed()
         expect(status).to_have_text('¡Gracias! Te contactaremos pronto.')
-        expect(page.locator('#closing .success')).to_have_count(0)
+        self.assertEqual(page.evaluate('window.dataLayer'), [QUOTE_SUCCESS_EVENT])
 
         button.click()
         expect(form.locator('#name-error-2')).to_be_visible()
         expect(page.locator('#closing [role=status]')).to_be_empty()
-        expect(page.locator('#closing .success')).to_have_count(0)
+        self.assertEqual(page.evaluate('window.dataLayer'), [QUOTE_SUCCESS_EVENT])
         self.assertEqual(len(requests), 1)
 
     def test_all_campaign_forms_share_the_original_template(self):
@@ -225,7 +234,10 @@ class StaticSiteTests(TestCase):
                     form.locator('[name=email]').fill('prueba@example.com')
                     form.locator('[name=phone]').fill('+56912345678')
                     form.locator('[type=submit]').click()
-                    expect(page.locator(f'{section} [role=status] .success')).to_be_visible()
+                    expect(page.locator(f'{section} [role=status]')).to_have_text(
+                        '¡Gracias! Te contactaremos pronto.'
+                    )
+            self.assertEqual(page.evaluate('window.dataLayer'), [QUOTE_SUCCESS_EVENT] * 2)
         self.assertEqual(len(deliveries), 8)
         for delivery in deliveries:
             self.assertEqual(delivery['template_id'], CONTACT_TEMPLATE)
@@ -250,7 +262,7 @@ class StaticSiteTests(TestCase):
         fallback = page.locator('#inicio [data-quote-fallback]')
         expect(fallback).to_be_visible()
         expect(fallback).to_have_attribute('href', f'mailto:{CONTACT_RECIPIENT}')
-        expect(page.locator('#inicio .success')).to_have_count(0)
+        self.assertIsNone(page.evaluate('window.dataLayer'))
 
     def test_campaign_email_timeout_restores_fields_and_both_submission_buttons(self):
         page = self.page(width=1440)
@@ -276,7 +288,7 @@ class StaticSiteTests(TestCase):
             'No pudimos confirmar el envío. Puedes escribirnos por correo.'
         )
         expect(page.locator('#inicio [data-quote-fallback]')).to_be_visible()
-        expect(page.locator('#inicio .success')).to_have_count(0)
+        self.assertIsNone(page.evaluate('window.dataLayer'))
         expect(name).to_have_value('Cliente de prueba')
         expect(name).to_be_editable()
         expect(top_button).to_be_enabled()

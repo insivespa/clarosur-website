@@ -62,19 +62,6 @@ contactForms.forEach((form) => {
   const status = fallback.nextElementSibling;
   const fields = ['name', 'email', 'phone', 'message'].map((key) => form.elements.namedItem(key)).filter(Boolean);
   let tried = false;
-  let confirmationSeen = false;
-
-  // Retire the element GTM observed while keeping the confirmation text visible.
-  const confirmationObserver = new IntersectionObserver((entries, observer) => {
-    for (const entry of entries) {
-      if (entry.intersectionRatio >= 0.5) confirmationSeen = true;
-      else if (confirmationSeen) {
-        observer.disconnect();
-        entry.target.replaceWith(entry.target.textContent);
-        break;
-      }
-    }
-  }, { threshold: 0.5 });
 
   function validate(field) {
     const error = contactFieldError(field, field.value.trim());
@@ -88,22 +75,6 @@ contactForms.forEach((form) => {
     return !error;
   }
 
-  function showStatus(text, confirmed = false) {
-    confirmationObserver.disconnect();
-    confirmationObserver.takeRecords();
-    confirmationSeen = false;
-    if (!confirmed) {
-      status.textContent = text;
-      return;
-    }
-
-    const confirmation = document.createElement('span');
-    confirmation.className = 'success';
-    confirmation.textContent = text;
-    status.replaceChildren(confirmation);
-    confirmationObserver.observe(confirmation);
-  }
-
   fields.forEach((field) => field.addEventListener('input', () => {
     if (tried) validate(field);
   }));
@@ -111,7 +82,7 @@ contactForms.forEach((form) => {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (contactSending) return;
-    showStatus('');
+    status.textContent = '';
     tried = true;
     const invalid = fields.filter((field) => !validate(field));
     if (invalid.length) {
@@ -134,7 +105,7 @@ contactForms.forEach((form) => {
     setContactSending(true);
     form.setAttribute('aria-busy', 'true');
     fields.forEach((field) => { field.readOnly = true; });
-    showStatus('Enviando...');
+    status.textContent = 'Enviando...';
     fallback.hidden = true;
 
     try {
@@ -155,20 +126,24 @@ contactForms.forEach((form) => {
         }),
       });
       if (!response.ok) throw new Error('EmailJS no pudo completar el envío.');
-      form.reset();
-      tried = false;
-      showStatus('¡Gracias! Te contactaremos pronto.', true);
     } catch {
-      showStatus(request.signal.aborted
+      status.textContent = request.signal.aborted
         ? 'No pudimos confirmar el envío. Puedes escribirnos por correo.'
-        : 'Ocurrió un error al enviar el formulario. Intenta nuevamente.');
+        : 'Ocurrió un error al enviar el formulario. Intenta nuevamente.';
       fallback.hidden = false;
+      return;
     } finally {
       clearTimeout(timeout);
       fields.forEach((field) => { field.readOnly = false; });
       form.removeAttribute('aria-busy');
       setContactSending(false);
     }
+
+    form.reset();
+    tried = false;
+    status.textContent = '¡Gracias! Te contactaremos pronto.';
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ event: 'quote_submission_success' });
   });
 
   form.hidden = false;

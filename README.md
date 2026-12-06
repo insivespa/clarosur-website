@@ -31,4 +31,4 @@ Los nueve formularios de cotización usan la plantilla original `formulario-clar
 
 La plantilla usa el correo ingresado en el formulario (`{{reply_to}}`) como destinatario principal y dirección de respuesta, con copia a `obras@clarosur.cl`. **CCO** está vacío y la respuesta automática está desactivada. Si EmailJS tiene activa una lista de orígenes permitidos, el dominio desde el que se pruebe o use el formulario debe estar incluido.
 
-Las diez páginas reutilizan el contenedor `GTM-PFK27GSR`. Su JavaScript se activa en `https://www.clarosur.cl` y `https://clarosur.cl`. El contenedor mantiene las conversiones de Google Ads para clics en `tel:+` y `wa.me`, y para las confirmaciones visibles de cotización tras una respuesta exitosa de EmailJS.
+Las diez páginas reutilizan el contenedor `GTM-PFK27GSR`. Su JavaScript se activa en `https://www.clarosur.cl` y `https://clarosur.cl`. Los clics en `tel:+` y `wa.me` activan las conversiones de contacto. La conversión de cotización usa el evento personalizado `quote_submission_success`, que el formulario agrega a `dataLayer` después de una respuesta exitosa de EmailJS.
