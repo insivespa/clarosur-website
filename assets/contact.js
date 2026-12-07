@@ -144,6 +144,9 @@ contactForms.forEach((form) => {
     status.textContent = '¡Gracias! Te contactaremos pronto.';
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push({ event: 'quote_submission_success' });
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'generate_lead', { method: 'form' });
+    }
   });
 
   form.hidden = false;

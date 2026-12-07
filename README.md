@@ -12,7 +12,7 @@ Para ejecutar las pruebas de navegador, instala Playwright para Python en tu ent
 
 Al importar el repositorio en Vercel, usa su raíz como **Root Directory**. `vercel.json` selecciona **Other** y sirve el sitio directamente desde esa carpeta, sin instalación, compilación ni variables de entorno. `.vercelignore` excluye las pruebas y este README.
 
-Vercel redirige la versión sin barra final de cada página a la ruta con barra del sitemap. Por ejemplo, `/landing/remodelaciones` redirige a `/landing/remodelaciones/`. Esto conserva la navegación y las rutas relativas de los recursos. Configura `www.clarosur.cl` como dominio principal en Vercel y redirige `clarosur.cl` hacia él. Las URLs canónicas, el sitemap y `robots.txt` apuntan a `https://www.clarosur.cl`.
+Vercel redirige la versión sin barra final de cada página a la ruta con barra final. Por ejemplo, `/landing/remodelaciones` redirige a `/landing/remodelaciones/`. Esto conserva la navegación y las rutas relativas de los recursos. Configura `www.clarosur.cl` como dominio principal en Vercel y redirige `clarosur.cl` hacia él. Las URLs canónicas, el sitemap y `robots.txt` apuntan a `https://www.clarosur.cl`. Las cuatro landings de campañas tienen `noindex, follow` y no figuran en el sitemap; `robots.txt` permite su rastreo para que los buscadores puedan leer esa directiva.
 
 | Sección | Ruta |
 | --- | --- |
@@ -32,3 +32,5 @@ Los nueve formularios de cotización usan la plantilla original `formulario-clar
 La plantilla usa el correo ingresado en el formulario (`{{reply_to}}`) como destinatario principal y dirección de respuesta, con copia a `obras@clarosur.cl`. **CCO** está vacío y la respuesta automática está desactivada. Si EmailJS tiene activa una lista de orígenes permitidos, el dominio desde el que se pruebe o use el formulario debe estar incluido.
 
 Las diez páginas reutilizan el contenedor `GTM-PFK27GSR`. Su JavaScript se activa en `https://www.clarosur.cl` y `https://clarosur.cl`. Los clics en `tel:+` y `wa.me` activan las conversiones de contacto. La conversión de cotización usa el evento personalizado `quote_submission_success`, que el formulario agrega a `dataLayer` después de una respuesta exitosa de EmailJS.
+
+En los mismos dominios, `assets/tracking.js` carga GA4 (`G-5Z5NEBQM4L`) y Microsoft Clarity (`zp5abiozdv`). GA4 recibe `contact` con el método `phone` o `whatsapp` al pulsar un enlace de contacto, y `generate_lead` con el método `form` únicamente cuando EmailJS confirma el envío. Estos eventos no incluyen los datos escritos en el formulario. El entorno local no carga estas herramientas.

@@ -16,6 +16,8 @@ CAMPAIGN_MAIL_URL = 'https://api.emailjs.com/api/v1.0/email/send'
 CONTACT_RECIPIENT = 'obras@clarosur.cl'
 CONTACT_TEMPLATE = 'template_tjnet8s'
 GTM_URL = 'https://www.googletagmanager.com/gtm.js?id=GTM-PFK27GSR'
+GA_URL = 'https://www.googletagmanager.com/gtag/js?id=G-5Z5NEBQM4L'
+CLARITY_URL = 'https://www.clarity.ms/tag/zp5abiozdv'
 GTM_FALLBACK_URL = 'https://www.googletagmanager.com/ns.html?id=GTM-PFK27GSR'
 QUOTE_SUCCESS_EVENT = {'event': 'quote_submission_success'}
 
@@ -73,6 +75,7 @@ class StaticSiteTests(TestCase):
         page.route('https://wa.me/**', lambda route: route.fulfill(body='Prueba local'))
         page.route(CAMPAIGN_MAIL_URL, lambda route: route.abort())
         page.route('https://www.googletagmanager.com/**', lambda route: route.abort())
+        page.route('https://www.clarity.ms/**', lambda route: route.abort())
         return page
 
     def test_quote_rejects_whitespace_and_uses_the_original_template(self):
@@ -131,14 +134,67 @@ class StaticSiteTests(TestCase):
             route.fulfill(content_type='application/javascript', body='window.containerTestLoaded = true;')
 
         page.route(GTM_URL, load_container)
+        page.route(GA_URL, lambda route: route.fulfill(content_type='application/javascript', body=''))
+        page.route(CLARITY_URL, lambda route: route.fulfill(content_type='application/javascript', body=''))
         sitemap = ElementTree.parse(ROOT / 'sitemap.xml')
-        for entry in sitemap.findall('.//{*}loc'):
-            with self.subTest(url=entry.text):
+        indexed_urls = [entry.text for entry in sitemap.findall('.//{*}loc')]
+        campaign_urls = [f'https://www.clarosur.cl/landing/{name}/' for name in CAMPAIGNS]
+        self.assertTrue(set(indexed_urls).isdisjoint(campaign_urls))
+        for url in indexed_urls + campaign_urls:
+            with self.subTest(url=url):
                 loads.clear()
-                page.goto(entry.text)
+                page.goto(url)
+                robots = page.locator('head meta[name="robots"]')
+                if url in campaign_urls:
+                    expect(robots).to_have_count(1)
+                    self.assertIn('noindex', robots.get_attribute('content').lower())
                 self.assertEqual(loads, [GTM_URL])
                 self.assertTrue(page.evaluate('window.containerTestLoaded'))
-                self.assertEqual(page.evaluate('window.dataLayer.map(entry => entry.event)'), ['gtm.js'])
+                self.assertEqual(page.evaluate('window.dataLayer[0].event'), 'gtm.js')
+                self.assertEqual(page.evaluate("Array.from(window.dataLayer[2])"), ['config', 'G-5Z5NEBQM4L'])
+                expect(page.locator(f'script[src="{GA_URL}"]')).to_have_count(1)
+                expect(page.locator(f'script[src="{CLARITY_URL}"]')).to_have_count(1)
+
+    def test_production_contact_events_and_confirmed_quote(self):
+        page = self.page()
+        page.route('https://www.clarosur.cl/**', serve_replica)
+        page.route(GA_URL, lambda route: route.fulfill(content_type='application/javascript', body=''))
+        page.route(CLARITY_URL, lambda route: route.fulfill(content_type='application/javascript', body=''))
+        page.route(CAMPAIGN_MAIL_URL, lambda route: route.fulfill(
+            status=200, body='OK', headers={'Access-Control-Allow-Origin': '*'}
+        ))
+        page.goto('https://www.clarosur.cl/landing/ampliaciones/')
+        page.evaluate("document.addEventListener('click', e => { if (e.target.closest('a')) e.preventDefault(); })")
+        page.locator('a[href^="tel:"]:visible').first.click()
+        page.locator('a[href^="https://wa.me/"]:visible').first.click()
+        form = page.locator('#closing form')
+        form.locator('[name=name]').fill('Cliente de prueba')
+        form.locator('[name=email]').fill('prueba@example.com')
+        form.locator('[name=phone]').fill('+56912345678')
+        form.locator('[type=submit]').click()
+        expect(page.locator('#closing [role=status]')).to_have_text('¡Gracias! Te contactaremos pronto.')
+        events = page.evaluate("window.dataLayer.filter(x => x[0] === 'event').map(x => Array.from(x))")
+        self.assertEqual(events, [
+            ['event', 'contact', {'method': 'phone'}],
+            ['event', 'contact', {'method': 'whatsapp'}],
+            ['event', 'generate_lead', {'method': 'form'}],
+        ])
+        self.assertEqual(page.evaluate("window.dataLayer.filter(x => x.event === 'quote_submission_success').length"), 1)
+        page.route(CAMPAIGN_MAIL_URL, lambda route: route.fulfill(
+            status=500, body='Error', headers={'Access-Control-Allow-Origin': '*'}
+        ))
+        form.locator('[name=name]').fill('Cliente de prueba')
+        form.locator('[name=email]').fill('prueba@example.com')
+        form.locator('[name=phone]').fill('+56912345678')
+        form.locator('[type=submit]').click()
+        expect(page.locator('#closing [role=status]')).to_contain_text('error')
+        self.assertEqual(page.evaluate("window.dataLayer.filter(x => x[0] === 'event' && x[1] === 'generate_lead').length"), 1)
+
+        page.goto('https://www.clarosur.cl/')
+        page.evaluate("document.addEventListener('click', e => { if (e.target.closest('a')) e.preventDefault(); })")
+        page.locator('a[href^="https://api.whatsapp.com/"]:visible').first.click()
+        self.assertEqual(page.evaluate("Array.from(window.dataLayer.find(x => x[1] === 'contact'))"),
+                         ['event', 'contact', {'method': 'whatsapp'}])
 
     def test_local_preview_does_not_load_tag_manager(self):
         page = self.page()
