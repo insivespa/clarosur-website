@@ -16,7 +16,7 @@ CAMPAIGN_MAIL_URL = 'https://api.emailjs.com/api/v1.0/email/send'
 CONTACT_RECIPIENT = 'obras@clarosur.cl'
 CONTACT_TEMPLATE = 'template_tjnet8s'
 GTM_URL = 'https://www.googletagmanager.com/gtm.js?id=GTM-PFK27GSR'
-GA_URL = 'https://www.googletagmanager.com/gtag/js?id=G-5Z5NEBQM4L'
+GA_URL = 'https://www.googletagmanager.com/gtm.js?id=GTM-54QWWFC2'
 CLARITY_URL = 'https://www.clarity.ms/tag/zp5abiozdv'
 GTM_FALLBACK_URL = 'https://www.googletagmanager.com/ns.html?id=GTM-PFK27GSR'
 QUOTE_SUCCESS_EVENT = {'event': 'quote_submission_success'}
@@ -151,7 +151,7 @@ class StaticSiteTests(TestCase):
                 self.assertEqual(loads, [GTM_URL])
                 self.assertTrue(page.evaluate('window.containerTestLoaded'))
                 self.assertEqual(page.evaluate('window.dataLayer[0].event'), 'gtm.js')
-                self.assertEqual(page.evaluate("Array.from(window.dataLayer[2])"), ['config', 'G-5Z5NEBQM4L'])
+                self.assertEqual(page.evaluate("window.dataLayer[1][0]"), 'js')
                 expect(page.locator(f'script[src="{GA_URL}"]')).to_have_count(1)
                 expect(page.locator(f'script[src="{CLARITY_URL}"]')).to_have_count(1)
 

@@ -18,8 +18,7 @@
 
   window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
   window.gtag('js', new Date());
-  window.gtag('config', 'G-5Z5NEBQM4L');
-  loadScript('https://www.googletagmanager.com/gtag/js?id=G-5Z5NEBQM4L');
+  loadScript('https://www.googletagmanager.com/gtm.js?id=GTM-54QWWFC2');
 
   window.clarity = window.clarity || function () { (window.clarity.q = window.clarity.q || []).push(arguments); };
   loadScript('https://www.clarity.ms/tag/zp5abiozdv');
